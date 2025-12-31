@@ -7,7 +7,7 @@ import { validationResult } from "express-validator" ;
 export const shortenUrl = async (req , res) => {
     const errors = validationResult(req) ;
     if(!errors.isEmpty()) {
-        res.send("Error occured in the shortenUrl") ;
+       return res.send("Error occured in the shortenUrl") ;
     }
     const { originalUrl } = req.body ;
     const baseUrl = process.env.BASE_URL;
@@ -15,7 +15,7 @@ export const shortenUrl = async (req , res) => {
     try {
         let url = await Url.findOne({ originalUrl }) ;
         if(url){
-            res.json({ shortUrl : `${baseUrl}/${url.shortCode}`})
+            return res.json({ shortUrl : `${baseUrl}/${url.shortCode}`})
         }
 
         const shortCode = nanoid(6) ;
@@ -25,12 +25,12 @@ export const shortenUrl = async (req , res) => {
         }) ;
 
         await url.save() ;
-        res.json({shortUrl : `${baseUrl}/${url.shortCode}`}) ;
+        return res.json({shortUrl : `${baseUrl}/${url.shortCode}`}) ;
 
     }
     catch(error) {
         console.error(error) ;
-        res.status(500).send("Server error") ;
+       return res.status(500).send("Server error") ;
     }
 
 
@@ -44,7 +44,7 @@ export const redirectUrl = async (req , res) => {
       const url = await Url.findOne({ shortCode }) ;
 
       if(!url) {
-        res.status(404).json({ message: "url not found"}) ;
+        return res.status(404).json({ message: "url not found"}) ;
       }
 
       await url.save() ;
@@ -55,8 +55,10 @@ export const redirectUrl = async (req , res) => {
 
     }
     catch(error) {
-        console.error(error) ;
-        res.status(500).json({ msg: "Server error"})
+       console.error(error) ;
+       if (!res.headersSent) {
+            return res.status(500).json({ message: "Server error" });
+       }
     }
 
 
